@@ -48,10 +48,11 @@ wget -nv https://github.com/ldesgoui/tf2-comp-fixes/releases/download/v1.18.1/tf
 unzip -o tf2-comp-fixes.zip
 rm tf2-comp-fixes.zip
 
+# DEPRECATED
 # Custom-votes-redux (axanga334/cvreduxmodified)
-wget -nv https://github.com/caxanga334/cvreduxmodified/releases/download/1.19.4a/cvredux-1.11.x-924ba39.zip
-unzip -o cvredux-1.11.x-924ba39.zip
-rm cvredux-1.11.x-924ba39.zip
+# wget -nv https://github.com/caxanga334/cvreduxmodified/releases/download/1.19.4a/cvredux-1.11.x-924ba39.zip
+# unzip -o cvredux-1.11.x-924ba39.zip
+# rm cvredux-1.11.x-924ba39.zip
 
 # --------------- #
 # srctvplus (dalegaard/srctvplus)
