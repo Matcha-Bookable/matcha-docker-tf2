@@ -55,11 +55,11 @@ rm tf2-comp-fixes.zip
 # rm cvredux-1.11.x-924ba39.zip
 
 # --------------- #
-# srctvplus (dalegaard/srctvplus)
+# srctvplus (Arie/srctvplus, fork of dalegaard/srctvplus)
 cd $HOME/hlserver/tf2/tf/addons
 
-wget -nv https://github.com/dalegaard/srctvplus/releases/download/v3.0/srctvplus.vdf
-wget -nv https://github.com/dalegaard/srctvplus/releases/download/v3.0/srctvplus.so
+wget -nv https://github.com/Arie/srctvplus/releases/download/v3.1/srctvplus.vdf
+wget -nv https://github.com/Arie/srctvplus/releases/download/v3.1/srctvplus.so
 
 # --------------- #
 # Enchanced-Match-Timer (ozfortress/Enhanced-Match-Timer)
