@@ -16,17 +16,12 @@ cd "$HOME/hlserver" || exit 1
 . pipeline/lib.sh
 
 MAP=cp_process_f12
-SM=$GAME/addons/sourcemod
 INPUT=/tmp/console
 problems=0
 problem() { log "PROBLEM: $*"; problems=$((problems + 1)); }
 ask() { echo "$1" >&3; }
 
-# The same copying that matcha-runner.sh does at boot.
-cp -RT /private/matcha-plugins-tf2 $SM || { log "cannot copy /private/matcha-plugins-tf2"; exit 1; }
-cp -RT /private/matcha-cfgs-tf2 $GAME/cfg || { log "cannot copy /private/matcha-cfgs-tf2"; exit 1; }
-rm -rf $SM/.git $GAME/cfg/.git
-cp -RT $GAME/cfg/scripts $GAME/scripts || { log "cannot copy the scripts folder of matcha-cfgs-tf2"; exit 1; }
+copy_private /private || { log "cannot copy everything from /private"; exit 1; }
 
 rm -f $CONSOLE
 mkfifo $INPUT
