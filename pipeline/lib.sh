@@ -34,9 +34,16 @@ ask_steam() {
 # download_tf2 fetches only what changed. steamcmd cannot be used here: it would
 # put back every stock map that the image leaves out, 9.7 GB, and fill the disk.
 download_tf2() {
+  local result output=${DOWNLOAD_LOG:-/tmp/download-tf2.log}
   ./DepotDownloader -app 232250 -os linux -dir tf2 -filelist pipeline/tf2-files.txt -validate -max-downloads 16 |
-    grep -v '^Validating\|^ *[0-9.]*% '
-  return "${PIPESTATUS[0]}"
+    grep -v '^Validating\|^ *[0-9.]*% ' | tee "$output"
+  result=${PIPESTATUS[0]}
+  # It also exits with 0 after skipping a whole part of TF2, which would leave
+  # the new version number with the old game code.
+  if grep -q 'unable to download\|not available from this account\|missing public subsection\|Unable to create install' "$output"; then
+    return 1
+  fi
+  return "$result"
 }
 export -f download_tf2
 

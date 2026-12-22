@@ -44,6 +44,12 @@ if [ "$n" -le "${DOWNLOAD_BREAKS:-0}" ]; then
   printf 'PatchVersion=%s\r\n' "$STEAM_WANTS" >"$HOME/hlserver/tf2/tf/steam.inf"
   exit 8
 fi
+# DepotDownloader can skip a whole depot and still exit 0, printing why.
+if [ "$n" -le "${DEPOT_SKIPS:-0}" ]; then
+  printf 'PatchVersion=%s\r\n' "$STEAM_WANTS" >"$HOME/hlserver/tf2/tf/steam.inf"
+  echo "${DEPOT_LINE:-No valid depot key for 232256, unable to download.}"
+  exit 0
+fi
 [ "$n" -gt "${DOWNLOAD_FAILS:-0}" ] || exit 8
 printf 'PatchVersion=%s\r\n' "$STEAM_WANTS" >"$HOME/hlserver/tf2/tf/steam.inf"
 EOF
@@ -66,7 +72,7 @@ EOF
 
 boot() {
   PATH=$dir/bin:$PATH MATCHA_API_KEY=key GH_PAT=pat END_WAIT=0 CLONE_WAITS='0 0' PLUGIN_LIMIT=2 WATCH_EVERY=1 \
-    MATCHA_API=http://127.0.0.1:9 \
+    MATCHA_API=http://127.0.0.1:9 DOWNLOAD_LOG="$dir/download.log" \
     bash "$dir/hlserver/pipeline/boot.sh" +map x >"$dir/out" 2>&1
 }
 
@@ -125,7 +131,7 @@ world 100 101; DOWNLOAD_BREAKS=1 REPORTS=2 boot
 expect "a broken download is followed by a second download" times 2 "^download$"
 expect "and then TF2 starts" called '^tf2'
 
-world 100 101; DOWNLOAD_BREAKS=9 boot
+world 100 101; DOWNLOAD_BREAKS=9 REPORTS=2 boot
 expect "a download that always breaks is tried three times" times 3 "^download$"
 expect "and the booking is ended" called '^end'
 expect "and TF2 never starts" not called '^tf2'
@@ -133,6 +139,19 @@ expect "and TF2 never starts" not called '^tf2'
 world 100 101; DOWNLOAD_BREAKS=1 STEAM_DOWN_AFTER=1 REPORTS=2 boot
 expect "a broken download with Steam down still downloads again" times 2 "^download$"
 expect "and then TF2 starts" called '^tf2'
+
+# DepotDownloader exits 0 after skipping a depot: that is a broken download too.
+world 100 101; DEPOT_SKIPS=1 REPORTS=2 boot
+expect "a skipped depot is followed by a second download" times 2 "^download$"
+expect "and then TF2 starts" called '^tf2'
+
+world 100 101; DEPOT_SKIPS=9 REPORTS=2 boot
+expect "a depot that is always skipped is tried three times" times 3 "^download$"
+expect "and the booking is ended" called '^end'
+expect "and TF2 never starts" not called '^tf2'
+
+world 100 101; DEPOT_SKIPS=1 DEPOT_LINE='Error: Unable to create install directories!' REPORTS=2 boot
+expect "a failed install directory counts as a skipped depot" times 2 "^download$"
 
 # Without MATCHA_PIPELINE, tf.sh runs the server as before and touches nothing else.
 world 100 100
