@@ -4,8 +4,9 @@
 # with the private repositories mounted in /private.
 
 # This starts our real plugins with real settings, so refuse to run with a
-# network: without one, the route table holds nothing but its header line.
-if [ "$(wc -l </proc/net/route)" != 1 ]; then
+# network: without one, the IPv4 route table holds nothing but its header line,
+# and every IPv6 route is on lo. That file is missing where IPv6 is off.
+if [ "$(wc -l </proc/net/route)" != 1 ] || grep -qv ' lo$' /proc/net/ipv6_route 2>/dev/null; then
   echo '[pipeline] refusing to run with a network: start the container with "--network none"'
   exit 2
 fi

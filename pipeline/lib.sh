@@ -36,7 +36,7 @@ ask_steam() {
 download_tf2() {
   local result output=${DOWNLOAD_LOG:-/tmp/download-tf2.log}
   ./DepotDownloader -app 232250 -os linux -dir tf2 -filelist pipeline/tf2-files.txt -validate -max-downloads 16 |
-    grep -v '^Validating\|^ *[0-9.]*% ' | tee "$output"
+    grep --line-buffered -v '^Validating\|^ *[0-9.]*% ' | tee "$output"
   result=${PIPESTATUS[0]}
   # It also exits with 0 after skipping a whole part of TF2, which would leave
   # the new version number with the old game code.

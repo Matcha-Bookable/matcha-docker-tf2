@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 root=$PWD
 failed=0
 unset MATCHA_PIPELINE
-ROOT_TMP=$(mktemp -d)
+ROOT_TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$ROOT_TMP"' EXIT
 
 # world makes an empty server directory: TF2 at version $1, Steam wanting $2.
@@ -150,8 +150,13 @@ expect "a depot that is always skipped is tried three times" times 3 "^download$
 expect "and the booking is ended" called '^end'
 expect "and TF2 never starts" not called '^tf2'
 
-world 100 101; DEPOT_SKIPS=1 DEPOT_LINE='Error: Unable to create install directories!' REPORTS=2 boot
-expect "a failed install directory counts as a skipped depot" times 2 "^download$"
+for line in 'Depot 232256 is not available from this account.' \
+  'Depot 232256 missing public subsection or manifest section.' \
+  'No valid depot key for 232256, unable to download.' \
+  'Error: Unable to create install directories!'; do
+  world 100 101; DEPOT_SKIPS=1 DEPOT_LINE=$line REPORTS=2 boot
+  expect "a second download follows: $line" times 2 "^download$"
+done
 
 # Without MATCHA_PIPELINE, tf.sh runs the server as before and touches nothing else.
 world 100 100

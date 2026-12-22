@@ -35,6 +35,7 @@ jobs:
 
       - name: Copy to Docker Hub
         continue-on-error: true # a spare copy; never holds up a release
+        timeout-minutes: 10 # the job's own limit would fail the whole publish
         env:
           HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
           HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

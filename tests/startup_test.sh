@@ -3,8 +3,10 @@
 # shellcheck disable=SC2016,SC2329
 cd "$(dirname "$0")/.." || exit 1
 failed=0
+ROOT_TMP=$(mktemp -d) || exit 1
+trap 'rm -rf "$ROOT_TMP"' EXIT
 start() { # on-disk image? (yes|no), failed downloads, [failed docker installs: docker is missing]
-  dir=$(mktemp -d)
+  dir=$(mktemp -d "$ROOT_TMP/start.XXXX")
   export CALLS=$dir/calls ON_DISK=$1 PULL_FAILS=$2 DNF_FAILS=${3:-0}
   : >"$CALLS"
   printf '#!/bin/bash\n:\n' | tee "$dir/systemctl" "$dir/sleep" "$dir/iptables" >/dev/null
