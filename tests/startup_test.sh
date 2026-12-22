@@ -14,10 +14,13 @@ start() { # on-disk image? (yes|no), failed downloads, [failed docker installs: 
 #!/bin/bash
 echo "docker $*" >>"$CALLS"
 case "$1" in
+  inspect) # is the container tf2 running?
+    [ "$*" = 'inspect -f {{.State.Running}} tf2' ] && [ -n "$CONTAINER" ] || exit 1
+    [ "$CONTAINER" = running ] && echo true || echo false ;;
   image) [ "$ON_DISK" = yes ] ;;
   pull) [ "$(grep -c '^docker pull' "$CALLS")" -gt "$PULL_FAILS" ] ;;
   run)
-    [ -z "$RUN_FAILS" ] || exit 125
+    [ -z "$RUN_FAILS$CONTAINER" ] || exit 125 # also when the name is taken
     # Like the real one, it cannot start an image that is not there.
     [ "$ON_DISK" = yes ] || [ "$(grep -c '^docker pull' "$CALLS")" -gt "$PULL_FAILS" ] || exit 125 ;;
 esac
@@ -74,7 +77,7 @@ expect "a normal start calls nothing at v1" not calls_v1
 start no 2
 expect "a missing image is downloaded, with retries" pulls 3
 expect "and used" starts ghcr.io/matcha-bookable/matcha-tf2:live
-expect "each download has a time limit" test "$(grep -c '^timeout 20m docker pull' "$CALLS")" = 3
+expect "each download has a time limit" test "$(grep -c '^timeout 10m docker pull' "$CALLS")" = 3
 expect "and docker run does not download by itself" grep -q '^docker run --pull never ' "$CALLS"
 expect "keys are not on a command line" no_key_shown
 expect "the GitHub token is handed to the server" hands_over GH_PAT
@@ -82,11 +85,22 @@ expect "and the API key" hands_over MATCHA_API_KEY
 expect "a start after a download calls nothing at v1" not calls_v1
 start yes 0 2
 expect "a missing docker is installed, with retries" installs 3
+expect "each install has a time limit" test "$(grep -c '^timeout 5m dnf install' "$CALLS")" = 3
+expect "and so has starting docker" grep -q '^timeout 2m systemctl start docker$' "$CALLS"
 expect "and the server starts" starts matcha/tf2:local
 expect "and nothing is called at v1" not calls_v1
 
+# Running the script by hand on a live server must not end the match.
+CONTAINER=running start yes 0
+expect "a running server is not started again" not grep -q '^docker run' "$CALLS"
+expect "and its booking goes on" not calls_v1
+expect "and the firewall is not changed again" not grep -q '^iptables' "$CALLS"
+CONTAINER=stopped start yes 0
+expect "a restarted machine, with its server stopped, ends the booking once" ends 1
+
 # A machine that cannot start the server ends its booking.
 start no 99
+expect "no image: three downloads are tried" pulls 3
 expect "no image: the booking ends once" ends 1
 expect "with the key on stdin" key_on_stdin
 expect "and on no command line" no_key_shown

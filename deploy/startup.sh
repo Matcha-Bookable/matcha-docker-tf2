@@ -9,9 +9,13 @@ export MATCHA_API_KEY='FILL-IN'
 image=matcha/tf2:local # put on the disk by the updater
 backup=ghcr.io/matcha-bookable/matcha-tf2:live
 
-for wait in 5 10 20 0; do command -v docker >/dev/null || dnf install -y docker && break; sleep $wait; done
-systemctl start docker
+for wait in 5 10 20 0; do command -v docker >/dev/null || timeout 5m dnf install -y docker && break; sleep $wait; done
+timeout 2m systemctl start docker
 for _ in $(seq 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
+
+# Someone looking into a problem may run this script again. That must not end a
+# match, so a running server is left alone. After a restart it is not running.
+[ "$(docker inspect -f '{{.State.Running}}' tf2 2>/dev/null)" = true ] && exit 0
 
 # Google's system blocks incoming traffic until it is told otherwise.
 if command -v iptables >/dev/null; then
@@ -39,7 +43,7 @@ end_booking() {
 if ! docker image inspect $image >/dev/null 2>&1; then
   echo "No image on this disk, downloading it"
   image=$backup
-  for wait in 5 10 20 40 0; do timeout 20m docker pull -q $image && break; sleep $wait; done
+  for wait in 20 40 0; do timeout 10m docker pull -q $image && break; sleep $wait; done
 fi
 # This fails without docker or without an image. It also fails when this machine
 # was restarted: Google runs this script again then, and the name is still taken.
