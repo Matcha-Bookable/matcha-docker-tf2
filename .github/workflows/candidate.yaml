@@ -38,7 +38,7 @@ jobs:
           [[ $KEY =~ ^[0-9]+-[A-Za-z0-9-]+-[0-9]+$ ]] || { echo "not a release key: $KEY"; exit 1; }
 
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.commit }}
 
@@ -46,7 +46,7 @@ jobs:
         run: bash tests/boot_test.sh && bash tests/startup_test.sh
 
       - name: Check out the private plugins
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Matcha-Bookable/matcha-plugins-tf2
           ssh-key: ${{ secrets.PLUGINS_DEPLOY_KEY }}
@@ -54,7 +54,7 @@ jobs:
           persist-credentials: false
 
       - name: Check out the private configs
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Matcha-Bookable/matcha-cfgs-tf2
           ssh-key: ${{ secrets.CFGS_DEPLOY_KEY }}
