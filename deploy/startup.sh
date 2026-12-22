@@ -51,6 +51,9 @@ fi
 # new passwords that nobody knows. Nobody can play here in any of these cases.
 if ! docker run --pull never -dit --name tf2 --network host --log-opt max-size=50m --log-opt max-file=2 \
   -e MATCHA_PIPELINE=1 -e GH_PAT -e MATCHA_API_KEY $image; then
+  # When this script runs twice at the same moment, this run fails because the
+  # other one has started the server. That booking is fine.
+  [ "$(docker inspect -f '{{.State.Running}}' tf2 2>/dev/null)" = true ] && exit 0
   echo "The server could not be started, ending the booking"
   end_booking
 fi

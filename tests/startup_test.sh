@@ -15,12 +15,13 @@ start() { # on-disk image? (yes|no), failed downloads, [failed docker installs: 
 echo "docker $*" >>"$CALLS"
 case "$1" in
   inspect) # is the container tf2 running?
-    [ "$*" = 'inspect -f {{.State.Running}} tf2' ] && [ -n "$CONTAINER" ] || exit 1
-    [ "$CONTAINER" = running ] && echo true || echo false ;;
+    [ "$*" = 'inspect -f {{.State.Running}} tf2' ] && [ -n "$CONTAINER$OTHER_RUN" ] || exit 1
+    # OTHER_RUN: a second run of the script starts the server after the first check.
+    [ "$CONTAINER" = running ] || { [ -n "$OTHER_RUN" ] && grep -q '^docker run' "$CALLS"; } && echo true || echo false ;;
   image) [ "$ON_DISK" = yes ] ;;
   pull) [ "$(grep -c '^docker pull' "$CALLS")" -gt "$PULL_FAILS" ] ;;
   run)
-    [ -z "$RUN_FAILS$CONTAINER" ] || exit 125 # also when the name is taken
+    [ -z "$RUN_FAILS$CONTAINER$OTHER_RUN" ] || exit 125 # also when the name is taken
     # Like the real one, it cannot start an image that is not there.
     [ "$ON_DISK" = yes ] || [ "$(grep -c '^docker pull' "$CALLS")" -gt "$PULL_FAILS" ] || exit 125 ;;
 esac
@@ -97,6 +98,10 @@ expect "and its booking goes on" not calls_v1
 expect "and the firewall is not changed again" not grep -q '^iptables' "$CALLS"
 CONTAINER=stopped start yes 0
 expect "a restarted machine, with its server stopped, ends the booking once" ends 1
+
+OTHER_RUN=1 start yes 0
+expect "a second run at the same moment tries to start the server" grep -q '^docker run' "$CALLS"
+expect "and leaves the other one's booking alone" not calls_v1
 
 # A machine that cannot start the server ends its booking.
 start no 99
