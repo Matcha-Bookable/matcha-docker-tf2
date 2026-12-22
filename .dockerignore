@@ -1,0 +1,4 @@
+# Private repositories are checked out here while an image is tested. This
+# image is public, so they must never reach the build.
+private
+.git

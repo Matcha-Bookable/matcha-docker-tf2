@@ -16,6 +16,8 @@ on:
 permissions:
   packages: write
 
+concurrency: publish # two at once could leave the older image live
+
 env:
   SOURCE: ghcr.io/matcha-bookable/matcha-tf2@${{ inputs.digest }}
 
@@ -29,7 +31,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create -t ghcr.io/matcha-bookable/matcha-tf2:live "$SOURCE"
+          docker buildx imagetools create --prefer-index=false -t ghcr.io/matcha-bookable/matcha-tf2:live "$SOURCE"
 
       - name: Copy to Docker Hub
         continue-on-error: true # a spare copy; never holds up a release
@@ -38,4 +40,4 @@ jobs:
           HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
           echo "$HUB_TOKEN" | docker login -u "$HUB_USER" --password-stdin
-          docker buildx imagetools create -t docker.io/avanavan/matcha-tf2:live "$SOURCE"
+          docker buildx imagetools create --prefer-index=false -t docker.io/avanavan/matcha-tf2:live "$SOURCE"
