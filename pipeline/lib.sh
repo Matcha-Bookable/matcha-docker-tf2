@@ -4,7 +4,7 @@
 GAME=tf2/tf
 CONSOLE=$GAME/console.log
 STEAM_CHECK=https://api.steampowered.com/ISteamApps/UpToDateCheck/v1/
-MATCHA_API=https://api.matcha-bookable.com/v1
+MATCHA_API=${MATCHA_API:-https://api.matcha-bookable.com/v1}
 required=0 # the version Steam last asked for
 
 log() { echo "[pipeline] $*"; }
@@ -42,19 +42,29 @@ export -f download_tf2
 
 # update_tf2 succeeds unless TF2 is known to be out of date and stays that way.
 update_tf2() {
-  local end=$((SECONDS + ${UPDATE_LIMIT:-360})) left
+  local end=$((SECONDS + ${UPDATE_LIMIT:-360})) left answer broken=0
   for _ in 1 2 3; do
     ask_steam
-    case $? in
-      0) log "TF2 $(tf2_version) is current"; return 0 ;;
-      2) log "Steam does not answer, starting with TF2 $(tf2_version)"; return 0 ;;
-    esac
+    answer=$?
+    # A download that broke off leaves old and new files side by side, whatever
+    # steam.inf says, so only a complete download ends the loop after that.
+    if [ $broken = 0 ]; then
+      case $answer in
+        0) log "TF2 $(tf2_version) is current"; return 0 ;;
+        2) log "Steam does not answer, starting with TF2 $(tf2_version)"; return 0 ;;
+      esac
+    fi
     left=$((end - SECONDS))
     [ "$left" -gt 0 ] || break
-    log "TF2 $(tf2_version) is outdated, Steam wants $required: updating"
-    timeout "$left" bash -c download_tf2 || log "the download failed ($?)"
+    log "Updating TF2 $(tf2_version), Steam wants $required"
+    if timeout -k 10 "$left" bash -c download_tf2; then
+      broken=0
+    else
+      log "the download failed ($?)"
+      broken=1
+    fi
   done
-  ask_steam
+  [ $broken = 0 ] && ask_steam
 }
 
 # get_private clones a private repository without leaving the token anywhere.
@@ -74,14 +84,16 @@ get_private() {
 # plugin_reported is true once v1 has accepted both the server details and the
 # "started" status. The plugin prints one of these lines for each.
 plugin_reported() {
-  [ "$(grep -c '\[MatchaAPI\] HTTP request successful' $CONSOLE 2>/dev/null)" -ge 2 ]
+  local count
+  count=$(grep -c '\[MatchaAPI\] HTTP request successful' $CONSOLE 2>/dev/null)
+  [ "${count:-0}" -ge 2 ]
 }
 
 # end_booking tells v1 to close this booking, which also deletes this machine.
 end_booking() {
-  local ip code
+  local ip code tries=${END_TRIES:-20}
   log "Ending the booking: $1"
-  for _ in $(seq "${END_TRIES:-20}"); do
+  for _ in $(seq "$tries"); do
     ip=$(curl -fsS --max-time 15 https://api.ipify.org || curl -fsS --max-time 15 https://checkip.amazonaws.com)
     code=$(printf 'header = "Authorization: Bearer %s"\n' "$MATCHA_API_KEY" |
       curl -sS -K - -o /dev/null -w '%{http_code}' --max-time 30 -H 'Content-Type: application/json' \
@@ -90,6 +102,7 @@ end_booking() {
     log "v1 answered $code, trying again"
     sleep "${END_WAIT:-30}"
   done
+  log "v1 did not accept the end of the booking after $tries tries, giving up"
   return 1
 }
 
