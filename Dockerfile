@@ -6,11 +6,13 @@ LABEL maintainer="avan"
 USER root
 # A dropped download is retried instead of failing the whole build.
 RUN echo 'Acquire::Retries "3";' >/etc/apt/apt.conf.d/80-retries \
-	&& printf 'tries = 3\nwaitretry = 5\ntimeout = 60\nretry_connrefused = on\nretry_on_http_error = 429,500,502,503,504\n' >>/etc/wgetrc \
+	&& printf 'tries = 3\nwaitretry = 5\ntimeout = 60\nretry_connrefused = on\nretry_on_http_error = 429,500,502,503,504\n' >/etc/wgetrc.build \
 	&& apt-get update \
 	&& apt-get install -y python3 python3-pip curl \
 	&& pip install requests \
 	&& rm -rf /var/lib/apt/lists/*
+# wget reads this file while building only, because an ARG is not part of the finished image.
+ARG WGETRC=/etc/wgetrc.build
 
 USER tf2
 ENV GH_PAT=""

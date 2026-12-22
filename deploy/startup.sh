@@ -9,7 +9,7 @@ export MATCHA_API_KEY='FILL-IN'
 image=matcha/tf2:local # put on the disk by the updater
 backup=ghcr.io/matcha-bookable/matcha-tf2:live
 
-command -v docker >/dev/null || dnf install -y docker
+for wait in 5 10 20 0; do command -v docker >/dev/null || dnf install -y docker && break; sleep $wait; done
 systemctl start docker
 for _ in $(seq 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
 
