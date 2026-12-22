@@ -1,0 +1,41 @@
+# Marks an image as the live one, after it runs in every region. Servers that do
+# not have the image on their disk download this tag.
+name: Publish
+run-name: publish ${{ inputs.key }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        description: Set by the updater
+        required: true
+      digest:
+        description: Image to publish, sha256:...
+        required: true
+
+permissions:
+  packages: write
+
+env:
+  SOURCE: ghcr.io/matcha-bookable/matcha-tf2@${{ inputs.digest }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Move the live tag
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t ghcr.io/matcha-bookable/matcha-tf2:live "$SOURCE"
+
+      - name: Copy to Docker Hub
+        continue-on-error: true # a spare copy; never holds up a release
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          echo "$HUB_TOKEN" | docker login -u "$HUB_USER" --password-stdin
+          docker buildx imagetools create -t docker.io/avanavan/matcha-tf2:live "$SOURCE"
