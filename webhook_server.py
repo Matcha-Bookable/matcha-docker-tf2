@@ -8,7 +8,8 @@ import gzip
 import requests
 
 BOOKINGID = int(sys.argv[1])
-MATCHA_API_KEY = sys.argv[2]
+# Pipeline images leave the key off the command line, where "ps" would show it.
+MATCHA_API_KEY = sys.argv[2] if len(sys.argv) > 2 else os.environ["MATCHA_API_KEY"]
 DEMO_PARSER_PATH = "/home/tf2/hlserver/parse_demo"
 DEMO_DIR = "/home/tf2/hlserver/tf2/tf/demos"
 
@@ -89,8 +90,8 @@ class Handler(BaseHTTPRequestHandler):
                         "https://storage.matcha-bookable.com/api/logs",
                         "-F", f"bookingID={BOOKINGID}",
                         "-F", f"file=@{f}",
-                        "-H", f"Authorization: Bearer {MATCHA_API_KEY}"
-                    ])
+                        "-H", "@-"
+                    ], input=f"Authorization: Bearer {MATCHA_API_KEY}\n", text=True)
             
             # Upload demos
             os.chdir(DEMO_DIR)

@@ -1,0 +1,21 @@
+# The smoke test fails if one of these is not running. Names as printed by
+# "sm plugins list". Update this list when a plugin is added or removed.
+Matcha Bookable
+Matcha Bookable Host
+Matcha Tools
+Map Downloader (Modified)
+Steph's AntiCheat [StAC]
+TF2 Competitive Fixes
+SOAP TF2 Deathmatch - Modified for Matcha
+SOAP Tournament - Modified for Matcha
+SourceBans++: Main Plugin
+Logs.TF Uploader
+demos.tf uploader
+Demo Check
+Record SourceTV
+Supplemental Stats v2
+Medic Stats
+whitelist.tf downloader
+Improved Pause Command
+Enhanced Match Timer (formerly Improved Match Timer)
+AFK Detector

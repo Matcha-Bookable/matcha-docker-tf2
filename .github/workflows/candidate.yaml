@@ -1,0 +1,92 @@
+# Builds and tests one image. The updater starts this and reads the result; the
+# key in the title is how it finds the run again.
+name: Candidate
+run-name: game ${{ inputs.key }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        description: Image tag, <tf2 version>-<release>-<try>
+        required: true
+      commit:
+        description: Commit to build
+        required: true
+      tf2_version:
+        description: TF2 version the image must contain
+        required: true
+      base_image:
+        description: Base image, by digest
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/matcha-bookable/matcha-tf2:${{ inputs.key }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check the key
+        env:
+          KEY: ${{ inputs.key }}
+        run: |
+          [[ $KEY =~ ^[0-9]+-[A-Za-z0-9-]+-[0-9]+$ ]] || { echo "not a release key: $KEY"; exit 1; }
+
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+
+      - name: Test the boot and startup rules
+        run: bash tests/boot_test.sh && bash tests/startup_test.sh
+
+      - name: Check out the private plugins
+        uses: actions/checkout@v7
+        with:
+          repository: Matcha-Bookable/matcha-plugins-tf2
+          ssh-key: ${{ secrets.PLUGINS_DEPLOY_KEY }}
+          path: private/matcha-plugins-tf2
+          persist-credentials: false
+
+      - name: Check out the private configs
+        uses: actions/checkout@v7
+        with:
+          repository: Matcha-Bookable/matcha-cfgs-tf2
+          ssh-key: ${{ secrets.CFGS_DEPLOY_KEY }}
+          path: private/matcha-cfgs-tf2
+          persist-credentials: false
+
+      - name: Build
+        timeout-minutes: 40
+        env:
+          BASE_IMAGE: ${{ inputs.base_image }}
+        run: docker build --pull --build-arg BASE_IMAGE="$BASE_IMAGE" -t "$IMAGE" .
+
+      - name: Check the TF2 version
+        env:
+          WANT: ${{ inputs.tf2_version }}
+        run: |
+          got=$(docker run --rm --entrypoint cat "$IMAGE" /home/tf2/hlserver/tf2/tf/steam.inf | tr -d '\r' | sed -n 's/^PatchVersion=//p')
+          docker run --rm --entrypoint cat "$IMAGE" /home/tf2/hlserver/versions.txt >>"$GITHUB_STEP_SUMMARY"
+          echo "TF2 $got, want $WANT"
+          [ "$got" = "$WANT" ]
+
+      - name: Smoke test
+        timeout-minutes: 15
+        run: |
+          curl -fsSL --retry 3 -o private/matcha-plugins-tf2/plugins/matcha-host.smx \
+            https://github.com/Matcha-Bookable/sourcepawn-matcha-host/raw/main/plugins/matcha-host.smx
+          docker run --rm --network none -v "$PWD/private:/private:ro" --entrypoint bash "$IMAGE" pipeline/smoke.sh
+
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for wait in 10 30 60 0; do docker push "$IMAGE" && exit 0; sleep $wait; done
+          exit 1

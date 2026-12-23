@@ -9,6 +9,9 @@ sm_url=$(wget -q -O - "https://www.sourcemod.net/downloads.php?branch=stable" | 
 wget -nv $mm_url
 wget -nv $sm_url
 
+# Shown on the build page, so a bad SourceMod release can be traced.
+sha256sum ./*.tar.gz | tee "$HOME/hlserver/versions.txt"
+
 tar -xvzf mmsource-*-linux.tar.gz
 tar -xvzf sourcemod-*-linux.tar.gz
 
