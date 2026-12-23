@@ -28,7 +28,9 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: it has Docker 29.4.2, which blocks the network for 32-bit
+    # programs such as steamcmd and TF2 (moby/moby#52506, fixed in 29.4.3).
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - name: Check the key
