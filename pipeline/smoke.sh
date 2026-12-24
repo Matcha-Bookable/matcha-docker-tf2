@@ -24,6 +24,17 @@ ask() { echo "$1" >&3; }
 
 copy_private /private || { log "cannot copy everything from /private"; exit 1; }
 
+# This outdated extension in matcha-plugins-tf2 switches StAC off: it replaces the
+# one in the image, and StAC cannot load with it. Servers then run without StAC, so
+# that must not hold up a TF2 update. Once the file is gone, StAC has to work.
+STAC="Steph's AntiCheat [StAC]"
+STAC_OFF=e250b58c1b0176e1535c780993613e66c062dce991a16512feaeed362ada7ad2
+stac=on
+if echo "$STAC_OFF  $SM/extensions/connect.ext.2.tf2.so" | sha256sum -c --status 2>/dev/null; then
+  stac=off
+  log "StAC is switched off in matcha-plugins-tf2, so it is not tested"
+fi
+
 rm -f $CONSOLE
 mkfifo $INPUT
 # Open for reading too: with TF2 as the only reader, writing after it crashed
@@ -61,12 +72,14 @@ if [ $problems = 0 ]; then
       problem "no required plugins listed"
     else
       while read -r name; do
+        [ "$stac$name" != "off$STAC" ] || continue
         grep -qP "^ +\d+ \"\Q$name\E\"" /tmp/plugins || problem "plugin is missing or not running: $name"
       done <<<"$names"
     fi
 
     while IFS= read -r line; do
       name=$(grep -oP '"\K[^"]+' <<<"$line" | head -1)
+      [ "$stac$name" != "off$STAC" ] || continue
       grep -qxF "$name" pipeline/allowed-failures.txt || problem "plugin failed:$line"
     done < <(grep -P '^ +\d+ <' /tmp/plugins)
 
@@ -84,7 +97,10 @@ if [ $problems = 0 ]; then
     fi
   fi
 
-  while IFS= read -r line; do problem "$line"; done < <(grep -aoP '\[SM\] Unable to load extension.*' $CONSOLE | sort -u)
+  while IFS= read -r line; do
+    [[ $stac$line != 'off'*'Unable to load extension "connect.ext"'* ]] || continue
+    problem "$line"
+  done < <(grep -aoP '\[SM\] Unable to load extension.*' $CONSOLE | sort -u)
 fi
 
 if [ $problems = 0 ]; then

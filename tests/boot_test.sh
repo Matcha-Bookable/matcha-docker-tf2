@@ -119,8 +119,12 @@ EOF
 }
 
 boot() {
+  # The limit is short only where it has to run out. A plugin that reports ends the
+  # wait itself, and on a slow machine its report can take longer than 2 seconds.
+  local limit=2
+  [ "${REPORTS:-0}" -lt 2 ] || limit=30
   PATH=$dir/bin MATCHA_PIPELINE=1 MATCHA_API_KEY=fake-api-key GH_PAT=fake-github-token \
-    END_WAIT=0 CLONE_WAITS='0 0' UPDATE_WAITS="${UPDATE_WAITS:-0 0 0}" PLUGIN_LIMIT=2 WATCH_EVERY=1 \
+    END_WAIT=0 CLONE_WAITS='0 0' UPDATE_WAITS="${UPDATE_WAITS:-0 0 0}" PLUGIN_LIMIT=$limit WATCH_EVERY=1 \
     MATCHA_API=http://127.0.0.1:9 DOWNLOAD_LOG="$dir/download.log" \
     "$(command -v setsid)" --wait "$BASH" "$dir/hlserver/tf.sh" +map x </dev/null >"$dir/out" 2>&1
 }
