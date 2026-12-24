@@ -86,14 +86,16 @@ if [ $problems = 0 ]; then
     # Loading is not enough: with an outdated extension, StAC crashed TF2 in the
     # middle of games, whenever it reported a player. It also reports that it is
     # being unloaded, which needs no player. So this has to be the last check.
-    ask "tv_record smoke"
-    sleep 5
-    ask "sm plugins unload stac"
-    sleep 5
-    if ! kill -0 $tf2 2>/dev/null; then
-      problem "TF2 crashed when StAC reported something"
-    elif ! grep -qs 'Demo file: smoke' $SM/logs/stac/*.log; then
-      problem "StAC did not name the demo in its report, so this check proved nothing"
+    if [ $stac = on ]; then
+      ask "tv_record smoke"
+      sleep 5
+      ask "sm plugins unload stac"
+      sleep 5
+      if ! kill -0 $tf2 2>/dev/null; then
+        problem "TF2 crashed when StAC reported something"
+      elif ! grep -qs 'Demo file: smoke' $SM/logs/stac/*.log; then
+        problem "StAC did not name the demo in its report, so this check proved nothing"
+      fi
     fi
   fi
 
