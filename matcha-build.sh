@@ -122,8 +122,9 @@ rm sm-neocurl-repack.zip
 # SourceTV Manager (peace-maker/sourcetvmanager)
 # Optional for waitforstv: gives live STV viewer counts instead of polling tv_status.
 # Autoloaded by waitforstv; build must match the SourceMod branch from sourcemod.sh (stable = 1.12)
+# This replaces the copy that StAC brings. StAC crashes TF2 with v1.3-beta1 or older, so never go below StAC's.
 cd $HOME/hlserver/tf2/tf
-wget -nv "https://github.com/peace-maker/sourcetvmanager/releases/download/v1.3-beta1/sourcetvmanager-sm1.12-linux-v1.3-beta1.tar.gz" -O "sourcetvmanager.tar.gz"
+wget -nv "https://github.com/peace-maker/sourcetvmanager/releases/download/v1.3-beta2/sourcetvmanager-sm1.12-linux-v1.3-beta2.tar.gz" -O "sourcetvmanager.tar.gz"
 tar -xzf sourcetvmanager.tar.gz
 rm sourcetvmanager.tar.gz
 
