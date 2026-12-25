@@ -1,7 +1,8 @@
 #!/bin/bash
-# Proves that an image works: TF2 loads a map, and every plugin and extension
-# runs. Run it with "--network none", so it can never touch a real booking, and
-# with the private repositories mounted in /private.
+# Proves that an image works: TF2 loads a map, every plugin and extension runs,
+# and StAC can report a player while a demo is recorded. Run it with "--network
+# none", so it can never touch a real booking, and with the private repositories
+# mounted in /private.
 
 # This starts our real plugins with real settings, so refuse to run with a
 # network: without one, the IPv4 route table holds nothing but its header line,
@@ -39,7 +40,9 @@ mkfifo $INPUT
 # Open for reading too: with TF2 as the only reader, writing after it crashed
 # would block for good, and the crash would never be reported.
 exec 3<>$INPUT
-tf2/srcds_run -game tf -norestart -condebug +sv_pure 1 +map $MAP +servercfgfile server.cfg +maxplayers 24 <$INPUT >/dev/null 2>&1 &
+# TF2 ignores what it is told unless it has a terminal, so "script" gives it one.
+script -qefc "tf2/srcds_run -game tf -norestart -condebug +tv_enable 1 +sv_pure 1 +map $MAP +servercfgfile server.cfg +maxplayers 24" \
+  /dev/null <$INPUT >/dev/null 2>&1 &
 tf2=$!
 
 end=$((SECONDS + ${MAP_LIMIT:-300}))
@@ -79,6 +82,21 @@ if [ $problems = 0 ]; then
       [ "$stac$name" != "off$STAC" ] || continue
       grep -qxF "$name" pipeline/allowed-failures.txt || problem "plugin failed:$line"
     done < <(grep -P '^ +\d+ <' /tmp/plugins)
+
+    # Loading is not enough: with an outdated extension, StAC crashed TF2 in the
+    # middle of games, whenever it reported a player. It also reports that it is
+    # being unloaded, which needs no player. So this has to be the last check.
+    if [ $stac = on ]; then
+      ask "tv_record smoke"
+      sleep 5
+      ask "sm plugins unload stac"
+      sleep 5
+      if ! kill -0 $tf2 2>/dev/null; then
+        problem "TF2 crashed when StAC reported something"
+      elif ! grep -qs 'Demo file: smoke' $SM/logs/stac/*.log; then
+        problem "StAC did not name the demo in its report, so this check proved nothing"
+      fi
+    fi
   fi
 
   while IFS= read -r line; do

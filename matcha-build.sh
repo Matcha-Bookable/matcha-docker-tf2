@@ -76,7 +76,7 @@ rm demo_check.zip
 rm $HOME/hlserver/tf2/tf/addons/sourcemod/plugins/demo_check_no_discord.smx
 
 # StAC-tf2 (sapphonie/StAC-tf2)
-wget -nv https://github.com/sapphonie/StAC-tf2/releases/download/v6.3.9/stac.zip
+wget -nv https://github.com/sapphonie/StAC-tf2/releases/download/v6.4.0/stac.zip
 unzip -o stac.zip
 rm stac.zip
 
